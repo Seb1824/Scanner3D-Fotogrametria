@@ -1,0 +1,220 @@
+% Compilar dos veces con XeLaTeX, o una vez con Tectonic.
+% Mantener la carpeta figuras junto a este archivo.
+\documentclass[12pt,a4paper]{article}
+\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+\usepackage[left=25mm,right=25mm,top=30mm,bottom=25mm,headheight=43pt,headsep=10pt,footskip=32pt]{geometry}
+\usepackage{graphicx,fancyhdr,booktabs,amsmath,caption,xcolor}
+\usepackage[hidelinks,unicode]{hyperref}
+\hypersetup{pdftitle={Escáner 3D por fotogrametría con Python, PyCOLMAP y Open3D},
+pdfauthor={Jose Luis Calisaya Quispe, Gonzalo Rodrigo Zapana Pariapaza, Sebastian Felipe Himan Burgos},
+pdfsubject={Computación Gráfica | Universidad Nacional de San Agustín de Arequipa}}
+\graphicspath{{figuras/}}
+\newcommand{\curso}{Computación Gráfica}
+\newcommand{\docente}{Juan Carlos Gutierrez Caceres}
+\newcommand{\autorA}{Calisaya Quispe, Jose Luis}
+\newcommand{\autorB}{Zapana Pariapaza, Gonzalo Rodrigo}
+\newcommand{\autorC}{Himan Burgos, Sebastian Felipe}
+\newcommand{\tituloProyecto}{Escáner 3D por fotogrametría con Python, PyCOLMAP y Open3D}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\includegraphics[width=2.5cm]{izquierda.png}}
+\fancyhead[C]{\footnotesize Universidad Nacional de San Agustín de Arequipa\\
+Ciencia de la Computación\\\textbf{\curso}}
+\fancyhead[R]{\includegraphics[width=2cm]{derecha.png}}
+\renewcommand{\headrulewidth}{0.5pt}
+\fancyfoot[C]{\thepage}
+\captionsetup{hypcap=false,font=small,labelfont=bf,labelsep=period,skip=6pt}
+\setlength{\parindent}{1.5em}
+\setlength{\emergencystretch}{2em}
+\setlength{\parskip}{2pt}
+\raggedbottom
+\newcommand{\trio}[3]{\noindent\includegraphics[width=.325\linewidth]{#1}\hfill
+\includegraphics[width=.325\linewidth]{#2}\hfill
+\includegraphics[width=.325\linewidth]{#3}\par}
+\newcommand{\pie}[1]{\begingroup\captionof{figure}{#1}\par\endgroup}
+\newcommand{\cab}[2]{\put(0,-#1){\makebox[\textwidth][c]{#2}}}
+\newcommand{\archivo}[1]{\texttt{\small #1}}
+\definecolor{granate}{RGB}{123,33,53}
+\newcommand{\barra}[1]{{\color{granate}\rule{#1mm}{6pt}}}
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\thispagestyle{empty}
+\setlength{\unitlength}{1bp}
+\noindent\begin{picture}(0,0)
+\cab{6}{\Large\bfseries UNIVERSIDAD NACIONAL DE SAN AGUSTÍN}
+\cab{35}{\large\bfseries FACULTAD DE INGENIERÍA DE PRODUCCIÓN Y}
+\cab{54}{\large\bfseries SERVICIOS}
+\cab{83}{\large\bfseries ESCUELA PROFESIONAL DE CIENCIA DE LA}
+\cab{101}{\large\bfseries COMPUTACIÓN}
+\cab{228}{\includegraphics[width=3.4cm]{escudo.png}}
+\cab{274}{\large\bfseries\curso}
+\cab{298}{Informe Final del Proyecto}
+\cab{334}{\large\bfseries TEMA:}
+\cab{372}{\LARGE\bfseries Escáner 3D por fotogrametría con}
+\cab{397}{\LARGE\bfseries Python, PyCOLMAP y Open3D}
+\cab{444}{\textbf{Docente:} \docente}
+\cab{472}{\textbf{Semestre:} VIII}
+\cab{516}{\textbf{Presentado por:}}
+\cab{546}{\autorA}
+\cab{566}{\autorB}
+\cab{586}{\autorC}
+\cab{658}{Arequipa -- Perú}
+\cab{673}{2026}
+\end{picture}
+\end{titlepage}
+\pagenumbering{arabic}
+\hypersetup{pageanchor=true}
+\linespread{1.22}\selectfont
+\section{Metodología de implementación}
+\subsection{Técnica, equipo y captura}
+Se utilizó fotogrametría de corto alcance. Al desplazar la cámara, un mismo detalle cambia de posición en la imagen. El sistema aprovecha ese desplazamiento y la posición estimada de cada cámara para localizar el detalle en el espacio tridimensional~[1].
+
+Las pruebas iniciales se realizaron con un Samsung SM-A135M. Para la botella y el rostro se empleó un HONOR ALI-NX3 con imágenes de \(3000\times4000\) píxeles, según los metadatos de los archivos. La captura consistió en rodear la escena con el teléfono, procurando mantener detalles comunes entre tomas consecutivas.
+
+\medskip
+\noindent\includegraphics[width=.24\linewidth]{botella.jpg}\hfill
+\includegraphics[width=.24\linewidth]{lateral.jpg}\hfill
+\includegraphics[width=.24\linewidth]{central.jpg}\hfill
+\includegraphics[width=.24\linewidth]{derechaFoto.jpg}\par
+\pie{Fotografías originales de la botella y de tres posiciones de la cámara en la serie del rostro. La montura de los lentes y el cabello se ven desde distintos ángulos.}
+
+\subsection{Entorno de procesamiento}
+El programa se ejecutó en Python con Google Colab. Las fotografías se copiaron desde Drive al almacenamiento temporal de la sesión. PyCOLMAP 3.13.0 se encargó de la reconstrucción, NumPy del tratamiento de los datos, Open3D del procesamiento geométrico y Plotly de la visualización interactiva. La etapa densa requiere una GPU compatible con CUDA~[3, 6].
+
+\newpage
+\subsection{Calibración y nube dispersa}
+El programa extrae características SIFT y compara sus descriptores entre imágenes. Las pruebas usaron comparación exhaustiva. Para las 115 fotos del rostro hubo \(115\times114/2=6\,555\) pares posibles.
+
+\begin{center}
+\small
+\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}lrrl@{}}
+\toprule
+Modo & Lado máximo & Límite SIFT por foto & Salida principal\\
+\midrule
+\texttt{demo} & 1\,000 px & 3\,072 & Nube dispersa\\
+\texttt{calidad} & 1\,600 px & 4\,096 & Nube densa y malla\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+La reconstrucción incremental por \emph{Structure from Motion} (SfM) estima la posición y orientación de cada cámara, triangula las correspondencias y refina conjuntamente las cámaras y los puntos. El cuaderno delega la estimación de los parámetros internos en COLMAP. El código no incorpora una calibración externa con patrón. Si aparecen varios modelos, se conserva el de mayor número de vistas registradas y, en caso de empate, el que contiene más puntos~[1, 3].
+
+\subsection{Profundidad y fusión multivista}
+En modo \texttt{calidad}, el programa corrige la distorsión y limita el lado mayor a 1\,200 píxeles. Para cada vista de referencia prepara hasta diez imágenes de apoyo. PatchMatch compara regiones entre vistas y refina hipótesis de profundidad durante tres iteraciones. La comprobación geométrica y el filtrado descartan estimaciones incompatibles. La fusión multivista (MVS) transforma los mapas en una nube densa con color~[2, 3].
+
+\subsection{Filtrado y reconstrucción de superficie}
+Open3D evalúa la distancia media a los 20 vecinos de cada punto y descarta valores que superan la media global en dos desviaciones estándar. Luego estima normales, las orienta con 30 vecinos y reconstruye la superficie por Poisson con profundidad de árbol 9. Se eliminan los vértices cuya densidad queda por debajo del percentil 5 para reducir superficies con poco respaldo en los datos~[4].
+
+\newpage
+\section{Resultados y evaluación del sistema}
+\subsection{Comparación de las capturas}
+
+Los siete registros de ejecución corresponden a cuatro escenas. Una vista se considera registrada cuando el sistema consigue estimar su pose dentro del modelo elegido. 
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
+\toprule
+Escena & Modo & Vistas & Puntos SfM & Error (px) & Puntos densos\\
+\midrule
+Termo azul & Demo & 40/40 & 3\,601 & 1,120 & ---\\
+Termo azul & Calidad & ---/51 & --- & --- & 183\,332\\
+Dos envases & Demo & 25/42 & 2\,618 & 1,058 & ---\\
+Dos envases & Calidad & 32/42 & 6\,512 & 0,991 & 114\,204\\
+Botella & Demo & 138/138 & 10\,819 & 1,203 & ---\\
+Botella & Calidad & 138/138 & 15\,972 & 1,085 & ---\\
+Rostro & Calidad & 84/115 & 8\,648 & 1,321 & 601\,421\\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Resultados de los archivos de métricas. La raya indica un dato no registrado o una etapa sin salida disponible. El error corresponde a la reproyección media.}
+\end{center}
+
+\trio{botella.png}{envases-1.png}{envases-2.png}
+\pie{A la izquierda, nube dispersa de la botella en modo calidad. Al centro y a la derecha, dos vistas de la nube densa de los envases. Los encuadres muestran una parte de la escena.}
+
+\subsection{Cobertura y detalle recuperado}
+En la botella se registraron las 138 fotografías en ambos modos. Al aumentar la resolución y el límite de características, la nube ganó 5\,153 puntos, un 47,6\,\%. La etiqueta concentra casi todo el detalle visible. El cuello transparente y la base quedaron incompletos pese a que se registraron todas las vistas.
+
+En la segunda escena se distinguen los dos envases y la mesa. La nube también incluye franjas del fondo, de modo que su tamaño sobrestima la cantidad de puntos que describen los objetos de interés.
+
+\newpage
+\subsection{Del rostro fotografiado al modelo tridimensional}
+En la serie principal se registraron 84 de 115 vistas, equivalentes al 73,0\,\%. La nube inicial permitió localizar los lentes y el cabello. La fusión de los mapas de profundidad aportó puntos en las mejillas, el cuello y la ropa. El filtro estadístico descartó 4\,375 puntos de los 601\,421 originales y dejó 597\,046 para la reconstrucción.
+
+\medskip
+\trio{dispersa.jpg}{densa.jpg}{modelo3.jpg}
+\pie{Evolución desde el mismo punto de vista. De izquierda a derecha se muestran la nube dispersa de 8\,648 puntos, la nube densa y la superficie simplificada tras la limpieza.}
+
+\subsection{Geometría y aspecto de la malla}
+Se redujo la malla de Poisson por decimación con métricas de error cuadrático. El objetivo de 30\,000 caras produjo 29\,999 triángulos. Después se agruparon por conectividad y se conservaron los 26\,912 del componente más grande~[5]. La reducción total respecto de las 129\,507 caras iniciales fue del 79,2\,\%.
+
+\medskip
+\trio{modelo0.jpg}{modelo1.jpg}{modelo2.jpg}
+\pie{Tres orientaciones de la malla final. Los colores proceden de los vértices del archivo PLY. El cuaderno exporta el OBJ sin un atlas de texturas.}
+\smallskip
+
+Las vistas laterales permiten distinguir la nariz y la montura. En el frente se observan irregularidades alrededor de los lentes y una protuberancia sobre el cabello. Persisten fragmentos del entorno unidos a los hombros. Eliminar componentes separados no corrige las superficies que quedaron conectadas al sujeto.
+
+\newpage
+\subsection{Tiempo de procesamiento}
+Las nueve etapas cronometradas del rostro sumaron \textbf{32 min 42 s}. La nube dispersa estuvo disponible a los 6 min 40 s de tiempo acumulado. La estimación de profundidad con PatchMatch concentró el 62,5\,\% del total, por lo que fue la etapa con mayor incidencia en la duración de la prueba.
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.09}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrl@{}}
+\toprule
+Etapa & Segundos & \makebox[56mm][l]{Duración relativa}\\
+\midrule
+Copia desde Drive & 3,745 & \barra{0.17}\\
+Extracción SIFT & 27,701 & \barra{1.27}\\
+Comparación de imágenes & 241,846 & \barra{11.05}\\
+Poses y triangulación & 126,222 & \barra{5.77}\\
+Exportación de la nube & 0,049 & \barra{0.0022}\\
+Corrección óptica & 172,105 & \barra{7.86}\\
+PatchMatch & 1\,225,956 & \barra{56}\\
+Fusión multivista & 106,450 & \barra{4.86}\\
+Filtrado y Poisson & 57,772 & \barra{2.64}\\
+\midrule
+\textbf{Total de las etapas} & \textbf{1\,961,846} & \\
+\bottomrule
+\end{tabular*}
+\captionof{table}{Tiempos de la ejecución \archivo{scanner3d\_m1tw\_tyr}. La escala de las barras es lineal. Se excluyen la captura, la instalación y la visualización.}
+\end{center}
+
+La simplificación y exportación de la malla requirieron otros 12,38 s. El cuaderno no registró por separado la duración de la limpieza final. Para comparar los dos modos sobre la misma botella se sumaron solo las etapas hasta la nube dispersa. El tiempo pasó de 10 min 11 s a 21 min 50 s, unas 2,15 veces el valor inicial.
+
+\subsection{Error de reproyección y escala}
+El error medio de reproyección del rostro fue de \textbf{1,321 píxeles}. Para cada observación, el residuo mide la distancia entre la posición observada de un detalle \(u_{ij}\) y la proyección del punto reconstruido \(X_j\) en la cámara \(i\). Se calcula como
+\[
+  e_{ij}=\left\lVert u_{ij}-\pi_i(X_j)\right\rVert_2.
+\]
+Un valor bajo indica que los puntos y las cámaras explican bien las observaciones de imagen. Para medir la exactitud física habría que fijar la escala con una distancia conocida y comparar otra longitud independiente. Al no contar con esas medidas, el error en milímetros queda sin determinar.
+
+\newpage
+\subsection{Comprobación de la superficie final}
+\noindent\begin{minipage}[c]{.33\linewidth}
+\includegraphics[width=\linewidth]{modelo4.jpg}
+\end{minipage}\hfill
+\begin{minipage}[c]{.63\linewidth}
+Se contó cuántas caras comparten cada arista del archivo \archivo{malla\_rostro\_limpia.ply}. Para ello se ordenaron los dos índices de cada arista y se agruparon los pares iguales. De 40\,499 aristas únicas, 40\,234 pertenecen a dos triángulos, 264 a uno solo y una a cuatro. Las 264 aristas de borde confirman que la superficie queda abierta.
+\end{minipage}
+\pie{Malla de 13\,463 vértices sin color por vértice. El sombreado permite apreciar los relieves que se confunden con la textura en la vista frontal.}
+
+\subsection{Balance y demostración del sistema}
+La reconstrucción permite explorar el rostro desde ángulos distintos y distinguir rasgos generales. Los cambios de expresión entre fotos y los reflejos en los lentes son posibles fuentes de inconsistencias. Para una nueva captura convendría mantener la expresión fija, usar iluminación difusa y añadir vistas elevadas que cubran la parte superior de la cabeza.
+
+En una demostración breve se puede mostrar la toma de fotografías y ejecutar el modo \texttt{demo} sobre una escena fija. Con los dos envases, las etapas registradas de este modo sumaron 51,18 s. Después de girar la nube recién calculada, se puede abrir el visor \archivo{rostro\_limpio.html} e identificarlo como resultado de la ejecución de calidad previa.
+
+\section{Referencias}
+\begingroup\small\linespread{1.08}\selectfont
+\newcommand{\fuente}[2]{\par\noindent\hangindent=2.1em\hangafter=1\makebox[2.1em][l]{[#1]}#2\par\vspace{4pt}}
+\fuente{1}{J. L. Schönberger y J.-M. Frahm. \href{https://colmap.github.io/\#citation}{\emph{Structure-from-Motion Revisited}}. IEEE Conference on Computer Vision and Pattern Recognition, 2016.}
+\fuente{2}{J. L. Schönberger, E. Zheng, M. Pollefeys y J.-M. Frahm. \href{https://colmap.github.io/\#citation}{\emph{Pixelwise View Selection for Unstructured Multi-View Stereo}}. European Conference on Computer Vision, 2016.}
+\fuente{3}{COLMAP. \emph{Tutorial de reconstrucción a partir de imágenes}. \url{https://colmap.github.io/tutorial.html}}
+\fuente{4}{Open3D. \href{https://www.open3d.org/docs/release/tutorial/geometry/surface_reconstruction.html}{\emph{Surface reconstruction}}. Documentación de la reconstrucción por Poisson y el filtrado por densidad.}
+\fuente{5}{Open3D. \href{https://www.open3d.org/docs/release/tutorial/geometry/mesh.html}{\emph{Mesh}}. Simplificación de mallas y análisis de componentes conectados.}
+\fuente{6}{Equipo del proyecto. Cuaderno de Colab y archivos locales de las pruebas del 17 de diciembre de 2026. \url{https://github.com/Seb1824/Scanner3D-Fotogrametria}}
+\endgroup
+\end{document}

@@ -1,0 +1,18 @@
+{
+  "config": {
+    "fuente": "malla.obj",
+    "bytes": 10681960,
+    "modificada_ns": 1797524588000000000,
+    "triangulos_objetivo": 30000,
+    "factor_radio": 3.0
+  },
+  "tiempos_s": {
+    "Cargar y filtrar datos": 0.675,
+    "Normales y triangulacion": 0.0,
+    "Reducir triangulos": 1.355,
+    "Guardar modelo": 7.285
+  },
+  "total_s": 12.38,
+  "vertices": 15216,
+  "triangulos": 29999
+}
