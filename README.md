@@ -51,6 +51,24 @@ MAX_FOTOS_DEMO = 40
 6. Opcionalmente, ejecuta la celda **Low Poly**. Define `CARPETA_RESULTADO` con el nombre `scanner3d_…` de la ejecución deseada. El valor vacío selecciona la nube más reciente. Con `REUTILIZAR_MALLA = True` se usa `malla.obj` si existe. Si no existe, se intenta triangular la nube mediante *Ball Pivoting*. La siguiente celda exporta la vista HTML.
 7. La última celda abre la **malla simplificada más reciente** y conserva un solo componente. Úsala con cuidado cuando haya varios objetos separados, pues puede descartar alguno.
 
+## Capturas de ejecución
+
+Estas vistas muestran la reconstrucción de una botella sobre una mesa. En la nube dispersa, los puntos se concentran en la etiqueta y la tapa. En la nube densa se distingue mejor la superficie de la mesa.
+
+| Nube dispersa (SfM) | Nube densa (MVS) |
+|:---:|:---:|
+| ![Puntos dispersos en la etiqueta azul y la tapa de la botella](Capturas%20Ejecucion/newplot.png) | ![Vista oblicua de la botella y la mesa en la nube densa](Capturas%20Ejecucion/newplot%20%281%29.png) |
+| ![Segunda vista de la nube dispersa con puntos alrededor de la base](Capturas%20Ejecucion/newplot%20%286%29.png) | ![Vista general de la nube densa con puntos del fondo y de la mesa](Capturas%20Ejecucion/newplot%20%287%29.png) |
+
+La malla simplificada conserva fragmentos aislados del fondo. Al filtrar la malla, desaparecen esos fragmentos y se mantienen la botella y la mesa, que forman parte del mismo componente conectado.
+
+| Malla simplificada (Low Poly) | Malla filtrada |
+|:---:|:---:|
+| ![Botella sobre la mesa con fragmentos de malla aislados a la izquierda](Capturas%20Ejecucion/newplot%20%282%29.png) | ![Vista cercana de la botella y la mesa después del filtrado](Capturas%20Ejecucion/newplot%20%283%29.png) |
+| ![Segunda vista de la malla simplificada con fragmentos detrás de la botella](Capturas%20Ejecucion/newplot%20%285%29.png) | ![Vista lateral de la malla filtrada con la botella unida a la mesa](Capturas%20Ejecucion/newplot%20%284%29.png) |
+
+La última celda del cuaderno usa el título fijo «Reconstrucción del rostro filtrada». En estas dos capturas de la malla filtrada, el objeto es la botella.
+
 ## Ejemplo y archivos generados
 
 En la prueba de dos envases se usaron **42 fotos** con comparación exhaustiva. Para repetirla con la copia local, sube los JPG de `test2/fotos_t2/` a una carpeta de entrada vacía. También puedes usar tus propias fotos. Para incluir las 42 en modo `demo`, fija `MAX_FOTOS_DEMO = 42`. Los tiempos son sumas de etapas registradas y dependen del entorno.
